@@ -1467,13 +1467,36 @@ function initTopNav(){
   const calcView = document.getElementById('calcView');
   const techView = document.getElementById('techView');
 
-  function showView(view){
+  function showView(view, updateUrl){
     calcBtn.classList.toggle('active', view === 'calc');
     techBtn.classList.toggle('active', view === 'tech');
     calcView.style.display = view === 'calc' ? 'block' : 'none';
     techView.style.display = view === 'tech' ? 'block' : 'none';
+    if(updateUrl !== false){
+      history.replaceState(null, '', view === 'tech' ? '#tech' : window.location.pathname + window.location.search);
+    }
     window.scrollTo(0, 0);
   }
+
+  function openStaticGuide(docId, updateUrl){
+    let html = TECH_DOCS[docId];
+    if(!html) return false;
+    if(window.applyGuideVideoOverride){
+      html = window.applyGuideVideoOverride(html, docId);
+    }
+    const frame = document.getElementById('techFrame');
+    frame.srcdoc = html;
+    document.getElementById('techList').style.display = 'none';
+    document.getElementById('techDetail').style.display = 'block';
+    window.currentOpenGuideId = docId;
+    if(window.updateAdminGuideControls) window.updateAdminGuideControls();
+    if(updateUrl !== false){
+      history.replaceState(null, '', '#tech-' + docId);
+    }
+    window.scrollTo(0, 0);
+    return true;
+  }
+  window.openStaticGuide = openStaticGuide;
 
   calcBtn.addEventListener('click', () => showView('calc'));
   techBtn.addEventListener('click', () => showView('tech'));
@@ -1481,18 +1504,7 @@ function initTopNav(){
   document.querySelectorAll('.tech-card').forEach(card => {
     card.addEventListener('click', () => {
       const docId = card.getAttribute('data-doc');
-      let html = TECH_DOCS[docId];
-      if(!html) return;
-      if(window.applyGuideVideoOverride){
-        html = window.applyGuideVideoOverride(html, docId);
-      }
-      const frame = document.getElementById('techFrame');
-      frame.srcdoc = html;
-      document.getElementById('techList').style.display = 'none';
-      document.getElementById('techDetail').style.display = 'block';
-      window.currentOpenGuideId = docId;
-      if(window.updateAdminGuideControls) window.updateAdminGuideControls();
-      window.scrollTo(0, 0);
+      openStaticGuide(docId);
     });
   });
 
@@ -1501,6 +1513,7 @@ function initTopNav(){
     document.getElementById('techList').style.display = 'block';
     window.currentOpenGuideId = null;
     if(window.updateAdminGuideControls) window.updateAdminGuideControls();
+    history.replaceState(null, '', '#tech');
     window.scrollTo(0, 0);
   });
 
@@ -1510,6 +1523,21 @@ function initTopNav(){
       this.style.height = doc.documentElement.scrollHeight + 'px';
     }catch(e){}
   });
+
+  // ---------- Deep-link handling on initial load (e.g. #tech-jiemoshi, #tech-yanzhen, #tech) ----------
+  const hash = window.location.hash || '';
+  if(hash.indexOf('#tech-') === 0){
+    const guideId = hash.slice(6);
+    showView('tech', false);
+    const opened = openStaticGuide(guideId, false);
+    if(!opened){
+      // Not a built-in guide — may be a dynamically added one; module script will
+      // pick this up once its guides finish loading (see window.pendingDeepLinkGuideId).
+      window.pendingDeepLinkGuideId = guideId;
+    }
+  } else if(hash === '#tech'){
+    showView('tech', false);
+  }
 }
 
 initTopNav();
@@ -2253,13 +2281,7 @@ function renderDynamicGuideCards(){
 
     card.addEventListener('click', (e) => {
       if(e.target.closest('.admin-del-btn')) return;
-      const frame = document.getElementById('techFrame');
-      frame.srcdoc = buildGuideHTML(g);
-      document.getElementById('techList').style.display = 'none';
-      document.getElementById('techDetail').style.display = 'block';
-      window.currentOpenGuideId = g.id;
-      if(window.updateAdminGuideControls) window.updateAdminGuideControls();
-      window.scrollTo(0, 0);
+      openDynamicGuide(g);
     });
 
     grid.appendChild(card);
@@ -2280,12 +2302,34 @@ function renderDynamicGuideCards(){
   });
 }
 
+function openDynamicGuide(g, updateUrl){
+  const frame = document.getElementById('techFrame');
+  frame.srcdoc = buildGuideHTML(g);
+  document.getElementById('techList').style.display = 'none';
+  document.getElementById('techDetail').style.display = 'block';
+  window.currentOpenGuideId = g.id;
+  if(window.updateAdminGuideControls) window.updateAdminGuideControls();
+  if(updateUrl !== false){
+    history.replaceState(null, '', '#tech-' + g.id);
+  }
+  window.scrollTo(0, 0);
+}
+
 async function loadGuides(){
   try{
     const q = query(collection(db, 'guides'), orderBy('createdAt', 'asc'));
     const snap = await getDocs(q);
     dynamicGuides = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
     renderDynamicGuideCards();
+    // If the page loaded with a deep link to a guide that wasn't a built-in one,
+    // check whether it matches a dynamically-loaded guide and open it now.
+    if(window.pendingDeepLinkGuideId){
+      const match = dynamicGuides.find(g => g.id === window.pendingDeepLinkGuideId);
+      if(match){
+        openDynamicGuide(match, false);
+      }
+      window.pendingDeepLinkGuideId = null;
+    }
   }catch(err){
     console.error('讀取施工技術文件失敗', err);
   }
