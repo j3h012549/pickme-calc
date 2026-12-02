@@ -398,6 +398,16 @@
     border-style: solid;
     color: var(--orange);
   }
+  .manual-ping-box{
+    margin-top:14px; padding:14px 16px; border:1px dashed var(--orange); border-radius:12px; background:var(--orange-soft);
+  }
+  .manual-ping-title{ font-size:13.5px; font-weight:600; color:var(--orange); margin-bottom:8px; }
+  .manual-ping-row{ display:flex; align-items:center; gap:8px; }
+  .manual-ping-row input{
+    width:140px; padding:12px 14px; font-size:17px; border:1px solid var(--line); border-radius:10px; background:#fff; font-family:inherit;
+  }
+  .manual-ping-row input:focus{ outline:none; border-color:var(--orange); }
+  .manual-ping-note{ font-size:12px; color:var(--ink-soft); margin-top:8px; line-height:1.6; }
   .dim-total-row{
     margin-top: 26px;
     padding-top: 18px;
@@ -1001,6 +1011,15 @@
       <span class="dim-eq">=</span>
       <span class="num" id="pingResult">0.00</span>
       <span class="unit">坪</span>
+    </div>
+
+    <div class="manual-ping-box">
+      <div class="manual-ping-title">已知坪數？直接填寫</div>
+      <div class="manual-ping-row">
+        <input type="text" inputmode="decimal" id="manualPing" placeholder="0.0" autocomplete="off">
+        <span class="unit-sm">坪</span>
+      </div>
+      <div class="manual-ping-note">填寫後會與上方牆面坪數<b>相加</b>計入總坪數；若只想用直接填寫的坪數，請將牆面長寬留白。</div>
     </div>
 
     <div class="dim-hint">1坪 ＝ 3.30578 平方公尺。換算公式：長（m）× 寬（m） ÷ 3.30578；多面牆會將各面坪數加總計算。</div>
@@ -1653,8 +1672,29 @@ const materials = [
       { key: 'top', label: '面塗', price: 6800, range: [3,3] },
       { key: 'matte', label: '啞光保護漆', price: 4800, range: [15,15], optional: true }
     ]
+  },
+  {
+    id: 'yanzhen',
+    en: 'MICROCEMENT',
+    zh: '岩臻微水泥',
+    tags: '微水泥系統・萬用帶砂底漆＋封固劑＋微水泥粗／中／細可自由選擇＋同色保護漆＋啞光保護漆，抗裂泥可選用',
+    isFloorSystem: true,
+    layers: [
+      { key: 'primer', label: '萬用帶砂底漆（10KG）', price: 2500, range: [16,20], unit: '桶', coats: '一遍' },
+      { key: 'fiber', label: '玻璃纖維抗裂泥（20KG）', price: 3000, range: [5,5], unit: '桶', optional: true },
+      { key: 'sealer', label: '封固劑（5KG）', price: 2500, range: [20,25], unit: '桶', coats: '一遍' },
+      { key: 'coarse', label: '岩臻微水泥 粗（A+B 10KG）', price: 3750, range: [2.5,3], unit: '組', coats: '二道', optional: true },
+      { key: 'medium', label: '岩臻微水泥 中（A+B 10KG）', price: 3750, range: [3,3.5], unit: '組', coats: '二道', optional: true },
+      { key: 'fine', label: '岩臻微水泥 細（A+B 10KG）', price: 3750, range: [4,5], unit: '組', coats: '二道', optional: true },
+      { key: 'color', label: '同色保護漆（9+1KG）', price: 6000, range: [25,30], unit: '組', coats: '二道' },
+      { key: 'matte', label: '啞光保護漆（4+1KG）', price: 4800, range: [14,16], unit: '組', coats: '二道' }
+    ]
   }
 ];
+
+function layerRangeText(l){
+  return l.range[0] === l.range[1] ? `${l.range[0]}坪` : `${l.range[0]}～${l.range[1]}坪`;
+}
 
 // primer (底漆) catalogue
 const primers = {
@@ -1715,8 +1755,10 @@ function calcWallPing(wall){
   return (l * w) / PING_PER_SQM;
 }
 
+let manualPing = 0;
+
 function getPing(){
-  return walls.reduce((sum, w) => sum + calcWallPing(w), 0);
+  return walls.reduce((sum, w) => sum + calcWallPing(w), 0) + manualPing;
 }
 
 function renderWalls(){
@@ -1793,7 +1835,7 @@ function renderMatGrid(){
           const buckets = calcBuckets(ping, layer.range);
           const lineTotal = buckets * layer.price;
           total += lineTotal;
-          layerLines += `<div class="price-line"><span class="lbl">${layer.label}（${buckets}組 × $${layer.price.toLocaleString()}／${layer.range[0]}坪）</span><span class="val">$${lineTotal.toLocaleString()}</span></div>`;
+          layerLines += `<div class="price-line"><span class="lbl">${layer.label}（${buckets}${layer.unit||'組'} × $${layer.price.toLocaleString()}／${layerRangeText(layer)}${layer.coats?' '+layer.coats:''}）</span><span class="val">$${lineTotal.toLocaleString()}</span></div>`;
         });
 
         bodyHtml = `
@@ -1806,7 +1848,7 @@ function renderMatGrid(){
       const optionalTogglesHtml = m.layers.filter(l => l.optional).map(l => `
         <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--ink-soft); margin-bottom:12px; cursor:pointer;">
           <input type="checkbox" data-floor-option="${m.id}" data-layer-key="${l.key}" ${(floorSystemOptions[m.id] && floorSystemOptions[m.id][l.key]) ? 'checked' : ''}>
-          <span>需要「${l.label}」（+$${l.price.toLocaleString()}／${l.range[0]}坪）</span>
+          <span>需要「${l.label}」（+$${l.price.toLocaleString()}／${layerRangeText(l)}${l.coats?' '+l.coats:''}）</span>
         </label>
       `).join('');
 
@@ -1972,7 +2014,7 @@ function renderSummary(){
         const buckets = calcBuckets(ping, layer.range);
         const lineTotal = buckets * layer.price;
         subtotal += lineTotal;
-        layerParts.push(`${layer.label} ${buckets}組×$${layer.price.toLocaleString()}`);
+        layerParts.push(`${layer.label} ${buckets}${layer.unit||'組'}×$${layer.price.toLocaleString()}`);
       });
       grandTotal += subtotal;
 
@@ -2133,7 +2175,7 @@ function setQuoteDate(){
     const l = (parseFloat(w.length)||0).toFixed(2);
     const wd = (parseFloat(w.width)||0).toFixed(2);
     return walls.length > 1 ? `牆${i+1} ${l}×${wd}m` : `${l}m × ${wd}m`;
-  }).join('、');
+  }).join('、') + (manualPing > 0 ? `${walls.some(w=>(parseFloat(w.length)||0)*(parseFloat(w.width)||0)>0)?'、':''}直接填寫 ${manualPing.toFixed(2)} 坪` : '');
   document.getElementById('quoteDate').textContent = `試算日期：${y}/${m}/${d}　${wallSummary}　總計 ${getPing().toFixed(2)} 坪`;
 }
 
@@ -2176,6 +2218,12 @@ document.getElementById('wallList').addEventListener('click', (e) => {
     walls.push(createWall());
   }
   renderWalls();
+  refreshAll();
+});
+
+document.getElementById('manualPing').addEventListener('input', (e) => {
+  sanitizeNumericInput(e.target);
+  manualPing = parseFloat(e.target.value) || 0;
   refreshAll();
 });
 
