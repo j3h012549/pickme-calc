@@ -75,6 +75,29 @@
     background: var(--orange);
     color: var(--white);
   }
+
+  /* ---------- Price list view ---------- */
+  #priceView .price-wrap{ max-width:1080px; margin:0 auto; padding:28px 16px 60px; }
+  .price-head h2{ font-size:26px; margin:4px 0 6px; color:var(--ink); }
+  .price-head p{ font-size:13px; color:var(--ink-soft); line-height:1.7; margin:0 0 16px; }
+  .price-tools{ display:flex; flex-direction:column; gap:10px; margin-bottom:14px; }
+  .price-search{ width:100%; padding:12px 14px; font-size:15px; border:1px solid var(--line); border-radius:10px; background:#fff; font-family:inherit; box-sizing:border-box; }
+  .price-search:focus{ outline:none; border-color:var(--orange); }
+  .price-chips{ display:flex; flex-wrap:wrap; gap:8px; }
+  .price-chip{ border:1px solid var(--line); background:#fff; padding:6px 14px; border-radius:999px; font-size:12.5px; color:var(--ink-soft); cursor:pointer; font-family:inherit; }
+  .price-chip.active{ background:var(--orange); border-color:var(--orange); color:#fff; }
+  .price-group{ margin-bottom:22px; }
+  .price-group h3{ font-size:15px; color:var(--orange); margin:0 0 8px; letter-spacing:.04em; }
+  .price-table{ width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .price-table th, .price-table td{ padding:11px 14px; font-size:14px; text-align:left; border-bottom:1px solid var(--line); }
+  .price-table th{ background:var(--orange-soft); color:var(--ink); font-size:12.5px; font-weight:600; }
+  .price-table td.cap{ color:var(--ink-soft); white-space:nowrap; }
+  .price-table th.pr, .price-table td.pr{ text-align:right; white-space:nowrap; font-weight:600; color:var(--orange); }
+  .price-table tr:last-child td{ border-bottom:none; }
+  .price-empty{ padding:30px; text-align:center; color:var(--ink-soft); font-size:14px; }
+  .price-note{ font-size:12px; color:var(--ink-soft); line-height:1.7; margin-top:14px; }
+  @media print{ .price-tools{ display:none; } }
+  @media (max-width:520px){ .price-table th, .price-table td{ padding:10px 10px; font-size:13px; } }
   @media print{
     .top-nav{ display:none; }
   }
@@ -978,6 +1001,7 @@
   <div class="top-nav-inner">
     <button type="button" class="top-nav-btn active" id="navCalcBtn" data-view="calc">材料試算</button>
     <button type="button" class="top-nav-btn" id="navTechBtn" data-view="tech">施工技術</button>
+    <button type="button" class="top-nav-btn" id="navPriceBtn" data-view="price">2026材料價格表</button>
   </div>
 </div>
 
@@ -1110,6 +1134,22 @@
 
   <div class="footer-tag">Pickme 獨家 30 母色 × 4 階色階調色技術</div>
 
+</div>
+
+<div id="priceView" style="display:none;">
+  <div class="price-wrap">
+    <div class="price-head">
+      <div class="eyebrow">/ Price List</div>
+      <h2>2026材料價格表</h2>
+      <p>以下為各產品定價（未稅）。可用搜尋或分類快速查找；實際用量請至「材料試算」估算，正式報價與下單由工作人員協助確認。</p>
+    </div>
+    <div class="price-tools">
+      <input type="search" class="price-search" id="priceSearch" placeholder="搜尋產品名稱，例如：雲絨漆、底漆、微水泥" autocomplete="off">
+      <div class="price-chips" id="priceChips"></div>
+    </div>
+    <div id="priceBody"></div>
+    <div class="price-note">價格為未稅定價，如需含稅請另加 5%。價格與規格若有調整，以工作人員最新報價為準。</div>
+  </div>
 </div>
 
 <div id="techView" style="display:none;">
@@ -1480,19 +1520,59 @@ document.querySelectorAll('.nav a[href^="#"]').forEach(function(link){
 `
 };
 
+const PRICE_LIST = [{"c": "Pickme", "n": "星雲紗", "k": "2.5KG", "p": 2300}, {"c": "Pickme", "n": "白辰微光", "k": "2.5KG", "p": 3200}, {"c": "Pickme", "n": "織雲紗", "k": "2.5KG", "p": 3200}, {"c": "Pickme", "n": "雲絨漆", "k": "2.5KG", "p": 3200}, {"c": "Pickme", "n": "雲絨漆（大包裝）", "k": "15KG", "p": 16800}, {"c": "Pickme", "n": "雲絨漆小包裝組（1KG+1KG)", "k": "2KG", "p": 1900}, {"c": "Pickme", "n": "抗鹼細砂底漆", "k": "2.5KG", "p": 900}, {"c": "Pickme", "n": "抗鹼細砂底漆（大包裝）", "k": "22KG", "p": 5200}, {"c": "Pickme", "n": "膚感", "k": "7.5KG", "p": 2800}, {"c": "Pickme", "n": "曜盾", "k": "7.5KG", "p": 2500}, {"c": "Pickme", "n": "露曼", "k": "4.5KG", "p": 4200}, {"c": "Pickme", "n": "Pick蒂諾", "k": "25KG", "p": 3600}, {"c": "Pickme", "n": "波波石", "k": "25KG", "p": 3300}, {"c": "Pickme", "n": "半光抗刮保護漆（漆類）", "k": "2.5KG", "p": 1500}, {"c": "Pickme", "n": "無痕保護漆(土類）", "k": "2.5KG", "p": 1500}, {"c": "Pickme", "n": "半光抗刮保護漆（漆類）", "k": "18KG", "p": 7500}, {"c": "Pickme", "n": "無痕保護漆(土類）", "k": "18KG", "p": 6000}, {"c": "水洗石・抗裂泥", "n": "水洗石(20+1.5a+1.5b)", "k": "20KG", "p": 1600}, {"c": "水洗石・抗裂泥", "n": "水洗石樹脂（牆）（AＢ劑）", "k": "", "p": 800}, {"c": "水洗石・抗裂泥", "n": "水洗石樹脂（地）（AＢ劑）", "k": "", "p": 1500}, {"c": "水洗石・抗裂泥", "n": "玻璃纖維抗裂泥", "k": "20KG", "p": 3200}, {"c": "萬磊", "n": "萊姆石", "k": "25KG", "p": 3600}, {"c": "萬磊", "n": "萊姆石冰晶", "k": "0.2KG", "p": 900}, {"c": "萬磊", "n": "稻草", "k": "0.15KG", "p": 250}, {"c": "萬磊", "n": "石本石(馬恩, 塞納）", "k": "25KG", "p": 3600}, {"c": "萬磊", "n": "超白洞", "k": "25KG", "p": 3600}, {"c": "萬磊", "n": "戈壁風吟", "k": "25KG", "p": 2800}, {"c": "萬磊", "n": "繁野繁星", "k": "25KG", "p": 3600}, {"c": "萬磊", "n": "洗色劑", "k": "1.5KG", "p": 900}, {"c": "萬磊", "n": "樓蘭", "k": "20KG", "p": 3600}, {"c": "萬磊", "n": "風化萊姆石", "k": "20KG", "p": 3600}, {"c": "萬磊", "n": "雅晶石", "k": "25KG", "p": 2800}, {"c": "萬磊", "n": "夯土", "k": "20KG", "p": 2600}, {"c": "萬磊", "n": "原野石", "k": "20KG", "p": 3200}, {"c": "萬磊", "n": "琥珀石", "k": "20KG", "p": 3200}, {"c": "萬磊", "n": "云杉石", "k": "20KG", "p": 3200}, {"c": "萬磊", "n": "萬象石", "k": "25KG", "p": 4500}, {"c": "萬磊", "n": "羅非岩(細砂）", "k": "20KG", "p": 2800}, {"c": "萬磊", "n": "瓷釉保護漆", "k": "18KG", "p": 7500}, {"c": "萬磊", "n": "界磨石主材料A", "k": "10KG", "p": 6800}, {"c": "萬磊", "n": "界中塗A", "k": "10KG", "p": 4600}, {"c": "萬磊", "n": "界底漆A", "k": "3KG", "p": 2800}, {"c": "萬磊", "n": "夯土-鹅卵黄石子", "k": "8KG", "p": 800}, {"c": "萬磊", "n": "全效滲透透明底漆", "k": "18KG", "p": 3200}, {"c": "萬磊", "n": "金裝封閉透明底漆", "k": "5KG", "p": 1000}, {"c": "萬磊", "n": "金裝封閉透明底漆", "k": "18KG", "p": 3500}, {"c": "萬磊", "n": "金裝啞光罩面", "k": "18KG", "p": 4300}, {"c": "萬磊", "n": "塑型土", "k": "20KG", "p": 1200}, {"c": "Manntree", "n": "雪貂", "k": "5KG", "p": 6300}, {"c": "Manntree", "n": "雪菲爾", "k": "6.5KG", "p": 7200}, {"c": "微水泥系統", "n": "萬用帶砂底漆", "k": "10KG", "p": 2500}, {"c": "微水泥系統", "n": "萬用底漆（不含砂）", "k": "10KG", "p": 1800}, {"c": "微水泥系統", "n": "封孔劑", "k": "5KG", "p": 2500}, {"c": "微水泥系統", "n": "微水泥粉體+樹脂(16＋4)", "k": "16+4KG", "p": 3600}, {"c": "微水泥系統", "n": "微水泥粉體16", "k": "16KG", "p": 2300}, {"c": "微水泥系統", "n": "微水泥樹脂4", "k": "4KG", "p": 1300}, {"c": "微水泥系統", "n": "微水泥粉體+樹脂(10＋4)", "k": "10+4KG", "p": 2800}, {"c": "微水泥系統", "n": "微水泥粉體10", "k": "10KG", "p": 1800}, {"c": "微水泥系統", "n": "啞光保護漆", "k": "4+1KG", "p": 4800}, {"c": "微水泥系統", "n": "同色保護漆", "k": "9+1KG", "p": 6000}, {"c": "微水泥系統", "n": "岩臻微水泥(封閉底漆)", "k": "4.5+0.5KG", "p": 2300}, {"c": "微水泥系統", "n": "岩臻微水泥(粗中細)", "k": "10+1KG", "p": 3750}, {"c": "嚴選商品（Sigmas）", "n": "TESSUTO", "k": "2.9KG", "p": 4500}, {"c": "嚴選商品（Sigmas）", "n": "CAPRI", "k": "2.7KG", "p": 4500}, {"c": "嚴選商品（Sigmas）", "n": "CHOLE", "k": "3.8KG", "p": 4500}, {"c": "嚴選商品（Sigmas）", "n": "ORGANZA", "k": "2.9KG", "p": 2600}, {"c": "嚴選商品（Sigmas）", "n": "ESTRO", "k": "3.2KG", "p": 4500}, {"c": "嚴選商品（Sigmas）", "n": "PRIMER", "k": "4KG", "p": 1200}, {"c": "嚴選商品（Sigmas）", "n": "STUCCO ITALY", "k": "4.1KG", "p": 1800}, {"c": "嚴選商品（Sigmas）", "n": "LIME DESIGN", "k": "27KG", "p": 5500}, {"c": "嚴選商品（Sigmas）", "n": "FINE MARBLE", "k": "21.4KG", "p": 4500}, {"c": "嚴選商品（Sigmas）", "n": "馬莫333", "k": "25KG", "p": 3600}];
+const PRICE_CATS = ["Pickme", "微水泥系統", "萬磊", "水洗石・抗裂泥", "Manntree", "嚴選商品（Sigmas）"];
+
+(function(){
+  let activeCat = '全部';
+  const chips = document.getElementById('priceChips');
+  const body = document.getElementById('priceBody');
+  const search = document.getElementById('priceSearch');
+  function esc(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function renderChips(){
+    chips.innerHTML = ['全部'].concat(PRICE_CATS).map(c =>
+      `<button type="button" class="price-chip${c===activeCat?' active':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
+  }
+  function renderBody(){
+    const q = search.value.trim().toLowerCase();
+    let html = '';
+    PRICE_CATS.forEach(c => {
+      if(activeCat !== '全部' && activeCat !== c) return;
+      const items = PRICE_LIST.filter(d => d.c === c && (!q || (d.n + ' ' + d.k).toLowerCase().indexOf(q) >= 0));
+      if(!items.length) return;
+      html += `<div class="price-group"><h3>${esc(c)}</h3><table class="price-table"><thead><tr><th>產品名稱</th><th>容量</th><th class="pr">定價（未稅）</th></tr></thead><tbody>` +
+        items.map(d => `<tr><td>${esc(d.n)}</td><td class="cap">${esc(d.k) || '—'}</td><td class="pr">$${d.p.toLocaleString()}</td></tr>`).join('') +
+        `</tbody></table></div>`;
+    });
+    body.innerHTML = html || '<div class="price-empty">找不到符合的產品，請換個關鍵字試試。</div>';
+  }
+  chips.addEventListener('click', e => {
+    const b = e.target.closest('[data-cat]');
+    if(!b) return;
+    activeCat = b.getAttribute('data-cat');
+    renderChips(); renderBody();
+  });
+  search.addEventListener('input', renderBody);
+  renderChips(); renderBody();
+})();
+
 function initTopNav(){
   const calcBtn = document.getElementById('navCalcBtn');
   const techBtn = document.getElementById('navTechBtn');
   const calcView = document.getElementById('calcView');
   const techView = document.getElementById('techView');
+  const priceBtn = document.getElementById('navPriceBtn');
+  const priceView = document.getElementById('priceView');
 
   function showView(view, updateUrl){
     calcBtn.classList.toggle('active', view === 'calc');
     techBtn.classList.toggle('active', view === 'tech');
     calcView.style.display = view === 'calc' ? 'block' : 'none';
     techView.style.display = view === 'tech' ? 'block' : 'none';
+    priceBtn.classList.toggle('active', view === 'price');
+    priceView.style.display = view === 'price' ? 'block' : 'none';
     if(updateUrl !== false){
-      history.replaceState(null, '', view === 'tech' ? '#tech' : window.location.pathname + window.location.search);
+      history.replaceState(null, '', view === 'tech' ? '#tech' : view === 'price' ? '#price' : window.location.pathname + window.location.search);
     }
     window.scrollTo(0, 0);
   }
@@ -1519,6 +1599,7 @@ function initTopNav(){
 
   calcBtn.addEventListener('click', () => showView('calc'));
   techBtn.addEventListener('click', () => showView('tech'));
+  priceBtn.addEventListener('click', () => showView('price'));
 
   document.querySelectorAll('.tech-card').forEach(card => {
     card.addEventListener('click', () => {
@@ -1556,6 +1637,8 @@ function initTopNav(){
     }
   } else if(hash === '#tech'){
     showView('tech', false);
+  } else if(hash === '#price'){
+    showView('price', false);
   }
 }
 
@@ -1681,7 +1764,7 @@ const materials = [
     isFloorSystem: true,
     layers: [
       { key: 'primer', label: '萬用帶砂底漆（10KG）', price: 2500, range: [16,20], unit: '桶', coats: '一遍' },
-      { key: 'fiber', label: '玻璃纖維抗裂泥（20KG）', price: 3000, range: [5,5], unit: '桶', optional: true },
+      { key: 'fiber', label: '玻璃纖維抗裂泥（20KG）', price: 3000, range: [15,15], unit: '桶', coats: '一道', optional: true },
       { key: 'sealer', label: '封固劑（5KG）', price: 2500, range: [20,25], unit: '桶', coats: '一遍' },
       { key: 'coarse', label: '岩臻微水泥 粗（A+B 10KG）', price: 3750, range: [2.5,3], unit: '組', coats: '二道', optional: true },
       { key: 'medium', label: '岩臻微水泥 中（A+B 10KG）', price: 3750, range: [3,3.5], unit: '組', coats: '二道', optional: true },
